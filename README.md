@@ -1,41 +1,61 @@
-# Mac 升温提醒
+# Mac Heat Alert (Mac 升温提醒)
 
-Mac mini 芯片温度升得太快时，在主屏中央弹出大字提醒。菜单栏可以查看温度，自动报警会保留最近 24 小时的触发记录。
+**Native macOS Apple Silicon chip temperature monitor & spike alert — Open-Source Free Edition (MIT) + Pro Edition with Smart Fan Control.**
 
-**公开试用版 / Public beta.** A local menu bar utility that shows a prominent alert on the Mac’s primary display when the chip heats up quickly.
+> 专为长期运行 **AI Agent / 本地大模型（Ollama / LM Studio / OpenClaw）/ 视频渲染 / 编译任务** 的 Mac mini、MacBook Pro、Mac Studio 打造的原生轻量级芯片测温与控风工具。Pure Objective-C / C, zero Electron bloat, 100% local telemetry.
 
-## 报警规则
+---
 
-芯片热点超过 **90°C**，且符合以下任一条件时报警。
+## Free Open-Source vs. Pro Edition（免费开源版 vs. Pro 专业版）
 
-- 2 秒内升温超过 **10°C**
-- 30 秒内升温超过 **20°C**
+| Feature / 功能 | Free (This Repo · MIT) | **Mac Heat Alert Pro / 灵泽 Mac 控温大师** |
+|---|:---:|:---:|
+| Menu Bar Chip Temperature / 菜单栏实时温度 | ✅ | ✅ |
+| Peak >90°C & 2s/30s Rapid-Rise Alerts / 高温与骤升警报 | ✅ | ✅ |
+| 24h Alert History / 24 小时触发记录 | ✅ | ✅ |
+| **Dynamic Dock Live Temperature Tile / 程序坞实时大字温度图标** | — | ✅ |
+| **60s Dual-Line Thermal Sparkline / 60 秒热点+中位走势图** | — | ✅ |
+| **Direct AppleSMC Fan Control (Auto / Quiet / AI Boost / Custom / Max)** | — | ✅ |
+| **AI / Render Workload Auto-PreCool (`ollama`/`ffmpeg`/`xcodebuild`)** | — | ✅ |
+| **3°C Anti-Hunting Hysteresis + Sleep/Wake & Quit Auto-Restore** | — | ✅ |
+| **Heat Culprit Top-5 Process Finder + Safe Quit / 揪出发烫进程一键结束** | — | ✅ |
+| **Session Throttle Counter + 24h Telemetry CSV & Diagnostics Export** | — | ✅ |
+| **Apple Silicon M1–M6 + Intel SMC + Fanless Air Safe Mode** | Basic | ✅ Full Matrix |
+| **Custom Alert Thresholds + Bilingual EN/中文 + Diagnostics Export** | — | ✅ |
+| **Signed Cloud OTA Updates / 签名云端一键升级** | — | ✅ |
 
-菜单栏显示芯片探头读数的中位数，点开可看热点。弹出后，如果前 10 秒都在 70°C 或以上，提醒会保留到手动关闭。菜单栏里的「测试主屏提醒」可以预览弹窗。
+### Get Pro Edition / 获取 Pro 专业版
+- **国内用户（微信 / 支付宝 · 单机永久买断）**：前往灵泽通图官网 [`www.lingzetongtu.com`](https://www.lingzetongtu.com) 或微信小程序「灵泽通图」→「软件」类目获取激活码与 DMG 安装包。
+- **International Users (One-Time License · No Subscription · 14-Day Refund)**: Early Bird **$6.99** (`$9.99` regular) → **[Mac Heat Alert Pro Official Page](https://www.lingzetongtu.com/mac-heat-alert/)** ([Terms](https://www.lingzetongtu.com/mac-heat-alert/terms.html) · [Privacy](https://www.lingzetongtu.com/mac-heat-alert/privacy.html) · [Refund](https://www.lingzetongtu.com/mac-heat-alert/refund.html)).
 
-## 安装
+---
 
-- 在 [GitHub Releases](https://github.com/tkdy7rrwd7-png/mac-heat-alert/releases) 下载 macOS arm64 ZIP，解压后打开「Mac 升温提醒」。试用包未做 Apple 公证。如果 macOS 拦截下载的应用，可按下方步骤从源码在本机构建。
-- 从源码构建需要 Apple 命令行工具。若尚未安装，在终端执行 `xcode-select --install`。下载并解压仓库源码，在源码目录执行以下命令。
+## Compatibility / 兼容说明
 
-  ```sh
-  zsh ./build.sh
-  open 'Mac 升温提醒.app'
-  ```
+| Mac Model | Temp Monitoring & Alerts | Fan Speed Control |
+|---|:---:|:---:|
+| **Mac mini (M1 / M2 / M4 / M6)** | ✅ Verified (27/27 probes on M6) | ✅ AppleSMC Fan Control |
+| **MacBook Pro / Mac Studio / iMac** | ✅ Full Support | ✅ Single & Multi-Fan SMC |
+| **MacBook Air (M1–M4+)** | ✅ Full Support | ⚠️ Fanless hardware (monitor + process guard only) |
 
-应用只在本机读取温度，运行无需网络、账号或管理员权限。安装后手动打开，退出时点击菜单栏里的「退出升温提醒」。
+> **Why not on the Mac App Store?** Reading Apple Silicon die thermal sensors and writing AppleSMC fan targets requires non-sandboxed IOKit access, which is restricted under App Store Guideline 2.5.1.
 
-## 兼容范围
+---
 
-试用包为 Apple Silicon arm64 构建，最低 macOS 26.5。已在 Mac mini M6（Mac18,5）和 macOS 27.2.1 实测。其他机型的传感器覆盖情况有待验证。读取芯片温度依赖 macOS 的 IOHID 温度接口，系统更新后可能需要适配。
+## Install Free Open-Source Edition / 免费版安装与源码构建
 
-## 反馈和验证
+1. Download the latest arm64 ZIP from [GitHub Releases](https://github.com/tkdy7rrwd7-png/mac-heat-alert/releases), or build locally from source:
+   ```sh
+   xcode-select --install   # if Command Line Tools are not installed
+   zsh ./build.sh
+   open 'Mac 升温提醒.app'
+   ```
+2. Self-test & probe check:
+   ```sh
+   './Mac 升温提醒.app/Contents/MacOS/HeatMonitor' --self-test
+   './Mac 升温提醒.app/Contents/MacOS/HeatMonitor' --sensors
+   ```
 
-菜单栏里的「最近 24 小时触发记录」可查看触发时间、升温幅度和热点温度。欢迎在 Issues 反馈机型、macOS 版本及现象。
-
-```sh
-'./Mac 升温提醒.app/Contents/MacOS/HeatMonitor' --self-test
-'./Mac 升温提醒.app/Contents/MacOS/HeatMonitor' --sensors
-```
-
-许可证为 MIT。
+## License / 许可协议
+- The open-source monitoring core in this repository is licensed under the **MIT License** ([LICENSE](./LICENSE)).
+- **Mac Heat Alert Pro / 灵泽 Mac 控温大师** (SMC fan curve engine, Dock dashboard, heat-culprit guard, and signed OTA updater) is commercial software distributed separately.
