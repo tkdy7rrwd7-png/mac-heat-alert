@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mac Heat Alert Pro — Native Thermal Guard & Smart Fan Curve for Apple Silicon</title>
+  <meta name="description" content="Stop silent thermal throttling on Mac mini, MacBook Pro & Mac Studio. Native Objective-C die-sensor monitor, AI Boost smart fan curves, and instant heat-culprit process finder. One-time license." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0F172A;
+      --bg-elev: #151E32;
+      --card: #1B2336;
+      --muted: #272F42;
+      --fg: #F8FAFC;
+      --fg-muted: #94A3B8;
+      --border: #334155;
+      --accent: #22C55E;
+      --accent-hover: #16A34A;
+      --cyan: #22D3EE;
+      --amber: #F59E0B;
+      --orange: #FB923C;
+      --red: #EF4444;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; max-width: 100%; overflow-x: hidden; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+    body {
+      margin: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background: radial-gradient(1200px 600px at 50% -100px, rgba(34, 211, 238, 0.10), transparent 65%), var(--bg);
+      color: var(--fg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(71, 85, 105, 0.45);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--fg); font-size: 16px; }
+    .brand:hover { text-decoration: none; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #0E7490, #1E293B);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      display: grid; place-items: center;
+    }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--fg-muted); }
+    .nav-links a { color: var(--fg-muted); font-weight: 500; transition: color 150ms; }
+    .nav-links a:hover { color: var(--fg); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: var(--font-sans); font-weight: 600; font-size: 14px;
+      padding: 10px 18px; border-radius: 10px; border: 1px solid transparent;
+      cursor: pointer; transition: background 180ms, border-color 180ms, transform 150ms;
+    }
+    .btn:hover { text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #052E16; }
+    .btn-primary:hover { background: var(--accent-hover); color: #FFFFFF; }
+    .btn-secondary { background: var(--card); color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--cyan); background: #222D45; }
+    .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
+
+    /* Hero */
+    .hero { padding: 72px 0 56px; }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 40px; align-items: center; }
+    .hero-grid > * { min-width: 0; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; max-width: 100%; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+      color: var(--cyan); background: rgba(34, 211, 238, 0.10);
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 18px; font-size: clamp(32px, 4.4vw, 48px);
+      line-height: 1.12; letter-spacing: -0.025em; font-weight: 700;
+    }
+    .hero-sub { font-size: 17px; color: var(--fg-muted); margin: 0 0 28px; max-width: 540px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--fg-muted); }
+    .trust-item { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Interactive Telemetry Simulator Card */
+    .sim-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .sim-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .sim-title { font-size: 13px; font-weight: 600; color: var(--fg-muted); display: flex; align-items: center; gap: 8px; }
+    .badge-chip {
+      font-family: var(--font-mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14); color: var(--accent); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi-box {
+      background: #111827; border: 1px solid rgba(71, 85, 105, 0.45);
+      border-radius: 12px; padding: 12px;
+    }
+    .kpi-lbl { font-size: 11px; color: var(--fg-muted); margin-bottom: 4px; }
+    .kpi-val { font-family: var(--font-mono); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mode-btn {
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      padding: 8px 6px; border-radius: 8px; border: 1px solid var(--border);
+      background: #111827; color: var(--fg-muted); cursor: pointer; transition: all 150ms;
+    }
+    .mode-btn.active {
+      background: rgba(34, 211, 238, 0.15); border-color: var(--cyan); color: var(--cyan);
+    }
+    .slider-wrap { background: #111827; border: 1px solid rgba(71, 85, 105, 0.45); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .slider-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--fg-muted); margin-bottom: 8px; }
+    .slider-hdr strong { font-family: var(--font-mono); color: var(--fg); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    .culprit-box {
+      background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.30);
+      border-radius: 10px; padding: 10px 12px; font-size: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .culprit-box.cool {
+      background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.28); color: #BBF7D0;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Sections */
+    section { padding: 64px 0; border-top: 1px solid rgba(51, 65, 85, 0.45); }
+    .sec-head { max-width: 680px; margin-bottom: 36px; }
+    .sec-kicker { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+    h2 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; line-height: 1.2; }
+    .sec-desc { margin: 0; color: var(--fg-muted); font-size: 15px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+      transition: border-color 180ms;
+    }
+    .feature-card:hover { border-color: rgba(34, 211, 238, 0.55); }
+    .f-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(34, 211, 238, 0.12); color: var(--cyan);
+      display: grid; place-items: center; margin-bottom: 14px;
+    }
+    .feature-card h3 { margin: 0 0 8px; font-size: 17px; }
+    .feature-card p { margin: 0; font-size: 14px; color: var(--fg-muted); }
+
+    /* Pricing */
+    .pricing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 860px; }
+    .price-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px; display: flex; flex-direction: column;
+    }
+    .price-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.08), var(--card) 35%);
+      position: relative;
+    }
+    .early-tag {
+      position: absolute; top: 18px; right: 18px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.18); color: var(--accent); border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .price-num { font-family: var(--font-mono); font-size: 40px; font-weight: 700; margin: 12px 0 4px; line-height: 1; }
+    .price-strike { font-size: 18px; color: var(--fg-muted); text-decoration: line-through; margin-left: 8px; font-weight: 500; }
+    .price-note { font-size: 13px; color: var(--fg-muted); margin-bottom: 20px; }
+    .check-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; font-size: 14px; }
+    .check-list li { display: flex; align-items: flex-start; gap: 10px; color: #E2E8F0; }
+    .check-list li.dim { color: var(--fg-muted); }
+    .price-card .btn { margin-top: auto; width: 100%; }
+
+    /* Compatibility Table */
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid var(--border); }
+    .compat-table {
+      width: 100%; min-width: 560px; border-collapse: collapse; background: var(--card);
+      font-size: 14px;
+    }
+    .compat-table th, .compat-table td {
+      padding: 14px 16px; text-align: left; border-bottom: 1px solid rgba(71, 85, 105, 0.45);
+    }
+    .compat-table th { background: #151E32; color: var(--fg-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .compat-table tr:last-child td { border-bottom: none; }
+    .status-ok { color: var(--accent); font-weight: 600; }
+    .status-note { color: var(--amber); font-weight: 600; }
+
+    /* FAQ */
+    .faq-list { display: grid; gap: 12px; max-width: 820px; }
+    details {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 20px;
+    }
+    summary { font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    details p { margin: 12px 0 0; font-size: 14px; color: var(--fg-muted); }
+
+    footer {
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+      padding: 36px 0 48px; color: var(--fg-muted); font-size: 13px;
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .footer-links a { color: var(--fg-muted); }
+    .footer-links a:hover { color: var(--fg); }
+
+    @media (max-width: 900px) {
+      .hero-grid, .grid-3, .pricing-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 520px) {
+      .container { padding: 0 16px; }
+      .hero { padding: 40px 0 40px; }
+      .kpi-val { font-size: 18px; }
+      .sim-card { padding: 16px; }
+      .culprit-box { flex-direction: column; align-items: flex-start; }
+      .pill { border-radius: 10px; line-height: 1.4; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+          </svg>
+        </span>
+        <span>Mac Heat Alert Pro</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#compatibility">Compatibility</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/tkdy7rrwd7-png/mac-heat-alert" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <a href="#pricing" class="btn btn-primary">Get Pro — $6.99</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top:none;">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">APPLE SILICON M1–M6 &amp; INTEL · NATIVE OBJC/C · ZERO ELECTRON</span>
+          <h1>Stop Silent Thermal Throttling on Your 24/7 AI Mac.</h1>
+          <p class="hero-sub">
+            Built for Mac mini, MacBook Pro, and Mac Studio running local LLMs, AI agents, Docker, and video renders. Monitor every die probe at 0.5s precision, kick fans in <em>before</em> macOS throttles, and catch runaway heat-hogging processes in one click.
+          </p>
+          <div class="hero-cta">
+            <a href="#pricing" class="btn btn-primary btn-lg" id="hero-buy-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              Buy Pro License — $6.99
+            </a>
+            <a href="https://github.com/tkdy7rrwd7-png/mac-heat-alert" target="_blank" rel="noopener" class="btn btn-secondary btn-lg">
+              Free Open-Source on GitHub
+            </a>
+          </div>
+          <div class="trust-row">
+            <span class="trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              One-time purchase · No subscription
+            </span>
+            <span class="trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              14-day money-back guarantee
+            </span>
+            <span class="trust-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+              100% offline telemetry
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Thermal Curve Simulator -->
+        <div class="sim-card" aria-label="Interactive thermal and fan curve preview">
+          <div class="sim-top">
+            <span class="sim-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+              LIVE CURVE SIMULATOR
+            </span>
+            <span class="badge-chip" id="sim-badge">AI BOOST ACTIVE</span>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <div class="kpi-lbl">Die Hotspot</div>
+              <div class="kpi-val" id="sim-temp" style="color:var(--orange);">72°C</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">Target Fan</div>
+              <div class="kpi-val" id="sim-rpm" style="color:var(--cyan);">4,400</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">Fan Duty</div>
+              <div class="kpi-val" id="sim-pct" style="color:var(--fg);">87%</div>
+            </div>
+          </div>
+
+          <div class="mode-tabs" role="tablist">
+            <button type="button" class="mode-btn" data-mode="auto">System Auto</button>
+            <button type="button" class="mode-btn" data-mode="quiet">Smart Quiet</button>
+            <button type="button" class="mode-btn active" data-mode="ai">AI Boost</button>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-hdr">
+              <span>Simulate Chip Hotspot Temperature</span>
+              <strong id="sim-rule-text">55°C ramp → 75°C max</strong>
+            </div>
+            <input type="range" id="temp-slider" min="38" max="98" value="72" aria-label="Simulated chip hotspot temperature" />
+          </div>
+
+          <div class="culprit-box" id="sim-culprit">
+            <span><strong>Heat Source:</strong> <span class="mono">ollama (318% CPU · 4.1 GB)</span></span>
+            <span class="mono" style="color:var(--orange); font-weight:700;">COOLING</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Why Developers Upgrade to Pro</div>
+          <h2>Proactive Cooling Built for Sustained Workloads</h2>
+          <p class="sec-desc">macOS waits until silicon nears 95°C before spinning fans up. Mac Heat Alert Pro keeps sustained AI inference, builds, and exports cool and fast.</p>
+        </div>
+        <div class="grid-3">
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+            </div>
+            <h3>AI Boost, Workload Pre-Cool &amp; Custom Curves</h3>
+            <p>Pick Smart Quiet (68–86°C), AI Boost (55–75°C), or custom start/full temperatures. Automatically detects heavy <span class="mono">ollama</span> / <span class="mono">ffmpeg</span> / <span class="mono">xcodebuild</span> loads to pre-cool early, with 3°C anti-hunting hysteresis and Sleep/Wake SMC recovery.</p>
+          </div>
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <h3>Heat Culprit Process Finder</h3>
+            <p>Instant Top-5 CPU heat offenders with live memory usage and protected-system safeguards. Alert banners pinpoint the exact runaway app and offer a one-click "Max Fan Cool Now" override.</p>
+          </div>
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>Full-Die 0.5s Telemetry + CSV Export</h3>
+            <p>Reads every Apple Silicon die probe (27/27 sensors on M6) at 2 Hz with dynamic Dock temperature icon, 60s dual sparkline, session throttle-time counter, and one-click CSV &amp; diagnostics export.</p>
+          </div>
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <h3>Spike &amp; Sustained Heat Alerts</h3>
+            <p>Customize peak threshold (&gt;90°C) plus rapid-spike triggers (+10°C in 2s or +20°C in 30s). Stays visible while silicon stays hot, logs 24-hour alert history automatically.</p>
+          </div>
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>One-Time Local SMC Authorization</h3>
+            <p>Authorizes the root-owned AppleSMC helper once via native macOS Touch ID / password. Every future manual slider drag or curve ramp runs instantaneously without password prompts.</p>
+          </div>
+          <div class="feature-card">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <h3>Signed OTA Updates &amp; Tiny Footprint</h3>
+            <p>Written in pure Objective-C &amp; C (~2 MB binary, zero Electron/Chromium bloat, &lt;0.3% idle CPU). Verified cryptographic OTA updates preserve your license in place.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compatibility">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Transparent Hardware Matrix</div>
+          <h2>Know Exactly What Works on Your Mac</h2>
+          <p class="sec-desc">Zero marketing fluff. Direct AppleSMC fan control requires a Mac with physical fans.</p>
+        </div>
+        <div class="table-wrap">
+        <table class="compat-table">
+          <thead>
+            <tr>
+              <th>Mac Family</th>
+              <th>Chip Temp &amp; Alerts</th>
+              <th>Smart Fan Control</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Mac mini (M1 / M2 / M4 / M6)</strong></td>
+              <td class="status-ok">Full Support</td>
+              <td class="status-ok">Full SMC Control</td>
+              <td>Primary test hardware (verified 27/27 probes on Apple M6)</td>
+            </tr>
+            <tr>
+              <td><strong>MacBook Pro / Mac Studio / iMac</strong></td>
+              <td class="status-ok">Full Support</td>
+              <td class="status-ok">Multi-Fan SMC</td>
+              <td>Supports single &amp; dual-fan AppleSMC control + Intel SMC fallback</td>
+            </tr>
+            <tr>
+              <td><strong>MacBook Air (M1–M4+)</strong></td>
+              <td class="status-ok">Full Support</td>
+              <td class="status-note">Fanless Hardware</td>
+              <td>No physical fan; app automatically switches to Thermal + Heat Culprit mode</td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Simple Pricing</div>
+          <h2>Pay Once. Keep Your Mac Cool Forever.</h2>
+          <p class="sec-desc">Try the open-source monitor free on GitHub, or unlock full smart fan curves, heat-culprit process guard, and signed OTA updates with Pro.</p>
+        </div>
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h3 style="margin:0; font-size:20px;">Open-Source Free</h3>
+            <div class="price-num">$0</div>
+            <div class="price-note">MIT Licensed · GitHub Release</div>
+            <ul class="check-list">
+              <li><span style="color:var(--accent);">✓</span> Real-time menu bar chip temperature</li>
+              <li><span style="color:var(--accent);">✓</span> Peak &gt;90°C &amp; rapid-rise alerts</li>
+              <li><span style="color:var(--accent);">✓</span> 24-hour alert history log</li>
+              <li class="dim"><span>—</span> No SMC fan control or smart curves</li>
+              <li class="dim"><span>—</span> No Dock live badge or 60s sparkline</li>
+              <li class="dim"><span>—</span> No heat-culprit process finder</li>
+            </ul>
+            <a href="https://github.com/tkdy7rrwd7-png/mac-heat-alert" target="_blank" rel="noopener" class="btn btn-secondary btn-lg">Download on GitHub</a>
+          </div>
+
+          <div class="price-card featured">
+            <span class="early-tag">EARLY BIRD · SAVE 30%</span>
+            <h3 style="margin:0; font-size:20px;">Mac Heat Alert Pro</h3>
+            <div class="price-num">$6.99 <span class="price-strike">$9.99</span></div>
+            <div class="price-note">One-time lifetime license · Instant License Key via email</div>
+            <ul class="check-list">
+              <li><span style="color:var(--accent);">✓</span> Everything in Open-Source Free</li>
+              <li><span style="color:var(--accent);">✓</span> Direct AppleSMC Fan Control (Auto / Quiet / AI Boost / Custom / Max)</li>
+              <li><span style="color:var(--accent);">✓</span> AI/Render Workload Auto-PreCool + Sleep/Wake SMC Safe Recovery</li>
+              <li><span style="color:var(--accent);">✓</span> Real-time Heat Culprit Top-5 process finder &amp; safe quit</li>
+              <li><span style="color:var(--accent);">✓</span> Dynamic Dock temperature icon + 60s sparkline + 24h CSV export</li>
+              <li><span style="color:var(--accent);">✓</span> Bilingual English / Chinese UI + Diagnostics export + Signed OTA</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-lg" id="checkout-btn">Buy Pro License — $6.99</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">FAQ</div>
+          <h2>Common Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details open>
+            <summary>Why isn't Mac Heat Alert Pro on the Mac App Store?</summary>
+            <p>Reading Apple Silicon die thermal sensors and writing AppleSMC fan speeds requires non-sandboxed IOKit access, which violates Mac App Store Guideline 2.5.1. Direct distribution lets us give you true hardware-level control without artificial limitations.</p>
+          </details>
+          <details>
+            <summary>Is modifying fan speed safe for my Mac?</summary>
+            <p>Yes. The helper strictly clamps every requested RPM within your Mac's own hardware-reported SMC minimum and maximum bounds (e.g. 1000–4900 RPM). Clicking "System Auto", quitting the app (with Auto-Restore enabled), or rebooting immediately returns control to macOS.</p>
+          </details>
+          <details>
+            <summary>How is my license delivered and activated?</summary>
+            <p>Immediately after checkout via our merchant-of-record partner (supports cards, Apple Pay, and PayPal), you receive your DMG download link and License Key by email. Paste the key inside the app to unlock Pro permanently.</p>
+          </details>
+          <details>
+            <summary>What if it doesn't work on my Mac?</summary>
+            <p>Every Pro purchase includes a no-questions-asked 14-day refund policy. Email support with your order ID (or attach a one-click Diagnostics Report if you want troubleshooting) and we'll refund you promptly.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 Lingze Tech · Mac Heat Alert Pro · Support: <a href="mailto:support@lingzetongtu.com">support@lingzetongtu.com</a></div>
+      <div class="footer-links">
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="refund.html">Refund Policy</a>
+        <a href="https://github.com/tkdy7rrwd7-png/mac-heat-alert" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Configure your Creem / Lemon Squeezy / Gumroad checkout URL once store approval completes
+    const CHECKOUT_CONFIG = {
+      checkoutUrl: "", // e.g. "https://lingze.lemonsqueezy.com/buy/xxxxxxxx" or Creem link
+      fallbackEmail: "mailto:support@lingzetongtu.com?subject=Mac%20Heat%20Alert%20Pro%20Early%20Bird%20($6.99)"
+    };
+
+    const slider = document.getElementById('temp-slider');
+    const tempEl = document.getElementById('sim-temp');
+    const rpmEl = document.getElementById('sim-rpm');
+    const pctEl = document.getElementById('sim-pct');
+    const badgeEl = document.getElementById('sim-badge');
+    const ruleEl = document.getElementById('sim-rule-text');
+    const culpritEl = document.getElementById('sim-culprit');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    let currentMode = 'ai';
+
+    function updateSim() {
+      const t = Number(slider.value);
+      const minRpm = 1000, maxRpm = 4900;
+      let target = minRpm;
+      let label = 'SYSTEM AUTO';
+      let rule = 'macOS default (waits until ~90°C)';
+
+      if (currentMode === 'auto') {
+        target = t < 82 ? 1000 : Math.min(maxRpm, Math.round(1000 + ((t - 82) / 16) * (maxRpm - minRpm)));
+      } else if (currentMode === 'quiet') {
+        label = 'SMART QUIET';
+        rule = '68°C ramp → 86°C max';
+        if (t >= 68) {
+          const ratio = t >= 86 ? 1 : 0.28 + ((t - 68) / 18) * 0.72;
+          target = Math.round((minRpm + (maxRpm - minRpm) * ratio) / 100) * 100;
+        }
+      } else {
+        label = 'AI BOOST ACTIVE';
+        rule = '55°C ramp → 75°C max';
+        if (t >= 55) {
+          const ratio = t >= 75 ? 1 : 0.28 + ((t - 55) / 20) * 0.72;
+          target = Math.round((minRpm + (maxRpm - minRpm) * ratio) / 100) * 100;
+        }
+      }
+
+      const pct = Math.round(((target - minRpm) / (maxRpm - minRpm)) * 100);
+      tempEl.textContent = t + '°C';
+      tempEl.style.color = t >= 88 ? '#EF4444' : (t >= 70 ? '#FB923C' : (t >= 58 ? '#F59E0B' : '#22D3EE'));
+      rpmEl.textContent = target.toLocaleString();
+      pctEl.textContent = pct + '%';
+      badgeEl.textContent = label;
+      ruleEl.textContent = rule;
+
+      if (t >= 68) {
+        culpritEl.className = 'culprit-box';
+        culpritEl.innerHTML = '<span><strong>Heat Source:</strong> <span class="mono">ollama (318% CPU · 4.1 GB)</span></span><span class="mono" style="color:#FB923C;font-weight:700;">' + (pct >= 95 ? 'MAX COOL' : 'RAMPING') + '</span>';
+      } else {
+        culpritEl.className = 'culprit-box cool';
+        culpritEl.innerHTML = '<span><strong>Thermal Nominal:</strong> <span class="mono">All 27 die probes cool</span></span><span class="mono" style="color:#22C55E;font-weight:700;">SILENT</span>';
+      }
+    }
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        updateSim();
+      });
+    });
+    slider.addEventListener('input', updateSim);
+    updateSim();
+
+    document.getElementById('checkout-btn').addEventListener('click', () => {
+      if (CHECKOUT_CONFIG.checkoutUrl) {
+        window.open(CHECKOUT_CONFIG.checkoutUrl, '_blank', 'noopener');
+      } else {
+        window.location.href = CHECKOUT_CONFIG.fallbackEmail;
+      }
+    });
+  </script>
+</body>
+</html>
